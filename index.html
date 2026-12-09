@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAR Benchmark Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a results desk — plain, exact, fair; the numbers do the talking.
+   IDEA: the standings page of a newspaper sports section, one column per race (b17, b18, b19).
+   PICTURE: the live standings themselves — ranked score bars per circuit, overall on the left; click a row for the working.
+   COLOUR and TYPE: white, ink #121212, red #e3120b for wrong claims and the tab, slate #2e6f8e bars; Source Serif 4 + Inter.
+   LAYOUT: red tab, headline, standings panels on one baseline, then a 3-step submit guide, full table, scoring rules. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--soft:light-dark(#555a5e,#a9b6bd);
+--line:light-dark(#d5dde1,#26343c);--panel:light-dark(#e3ecf0,#18252c);--red:light-dark(#e3120b,#ff5a4f);
+--slate:light-dark(#2e6f8e,#6fb3d2);--ok:light-dark(#1d7a4a,#5cc98d);--warn:light-dark(#9a5b00,#e3a94a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:700;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px)}h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:5px 12px;margin-bottom:18px}
+.sub{color:var(--soft);max-width:70ch;margin:10px 0 0}
+.mine{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;font-size:14px}
+.chip{border:1px solid var(--line);padding:4px 10px;font-weight:600}.chip.done{border-color:var(--ok);color:var(--ok)}.chip.todo{color:var(--soft)}
+.mine a{color:var(--slate);font-weight:600}
+.grid{display:grid;grid-template-columns:1.15fr repeat(3,minmax(0,1fr));margin-top:24px;border-top:3px solid var(--ink)}
+.col{padding:16px 18px 18px;border-right:1px solid var(--line)}.col:last-child{border-right:0}
+.col h3{font:600 15px Inter,sans-serif;margin:0 0 12px;display:flex;justify-content:space-between;gap:8px}.col h3 span{color:var(--soft);font-weight:400}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:var(--panel)}.row:focus-visible{outline:3px solid var(--slate)}
+.rk{font:700 18px "Source Serif 4",serif;color:var(--soft)}.row.first .rk{color:var(--ink)}
+.who{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.pts{font:700 20px "Source Serif 4",serif;text-align:right;font-variant-numeric:tabular-nums}
+.meter{grid-column:2/4;height:8px;background:var(--panel)}.meter i{display:block;height:100%;background:var(--slate)}
+.flag{grid-column:2/4;font-size:13px;font-weight:600}.flag.bad{color:var(--red)}.flag.wait{color:var(--warn)}
+.row.out .meter i{background:var(--red)}.row.out .pts{color:var(--red)}
+.why{grid-column:1/-1;font-size:13px;padding:8px 0 4px;cursor:auto}
+.pt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:3px 0;border-top:1px dotted var(--line)}
+.pt b{font-variant-numeric:tabular-nums;text-align:right}.pt .note{grid-column:1/2}
+.why p{margin:4px 0}.bad{color:var(--red)}
+.empty{color:var(--soft);font-size:14px;padding:8px 0}
+.panel{background:var(--panel);padding:clamp(18px,3vw,32px);margin-top:18px}
+.you{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:end;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.you label{flex:1 1 240px;max-width:380px}.you .msg{align-self:center}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s;display:grid;gap:22px}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 12px}
+ol.steps>li::before{content:counter(s);grid-row:span 9;width:32px;height:32px;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:700 17px "Source Serif 4",serif}
+.steps h3{margin:3px 0 4px;font:600 17px Inter,sans-serif}
+.cmd{display:flex;gap:8px;align-items:stretch;margin-top:8px}
+.cmd pre{flex:1;margin:0;padding:10px 12px;background:var(--bg);border:1px solid var(--line);font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+details{margin-top:8px}summary{cursor:pointer;color:var(--slate);font-weight:600;font-size:14px;min-height:32px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px 18px;margin-top:10px}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;align-content:start}label small{color:var(--soft);font-weight:400}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:88px;font:13px/1.4 ui-monospace,Consolas,monospace}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible,.drop:focus-visible{outline:3px solid var(--slate);outline-offset:1px}
+.full{grid-column:1/-1}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}button.danger{background:transparent;color:var(--red);border:1px solid var(--red)}
+button:disabled{opacity:.5;cursor:default}
+.drop{border:2px dashed var(--line);padding:22px 14px;text-align:center;color:var(--soft);cursor:pointer;background:var(--bg);margin-top:8px}
+.drop b{color:var(--ink)}.drop.over{border-color:var(--slate);color:var(--ink)}
+.abc{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}.abc b{font-variant-numeric:tabular-nums}
+.preview{background:var(--bg);border-left:4px solid var(--slate);padding:10px 14px;font-size:14px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.msg{font-size:14px;color:var(--soft)}.msg.err{color:var(--red)}
+.tabs{display:flex;gap:4px;margin:14px 0 0;flex-wrap:wrap}
+.tabs button{background:transparent;color:var(--soft);border-bottom:3px solid transparent;padding:0 14px}.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--soft);font-size:13px;vertical-align:bottom;white-space:normal}th:first-child,td:first-child{text-align:left;white-space:normal;min-width:160px}
+td.best{font-weight:700;color:var(--slate)}.tag{display:block;font-size:12px;color:var(--soft);font-weight:400}.tag.m{color:var(--ok)}
+.weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 24px;margin-top:12px}
+.w{display:grid;grid-template-columns:1fr 96px;align-items:center;gap:8px;font-size:15px}.w input{min-height:40px;text-align:right}
+ol.rules{padding-left:20px;max-width:75ch}ol.rules li{margin:6px 0}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--panel);padding:2px 5px;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--soft)}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.col:nth-child(2){border-right:0}.col{border-bottom:1px solid var(--line)}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.col{border-right:0}table{font-size:13px}.cmd{flex-direction:column}}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:width .5s ease}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <span class="tab">RAR benchmark · ITC’99</span>
+  <h1 id="headline">Who wins b17, b18 and b19?</h1>
+  <p class="sub">Each team member submits their program’s results; scores update live for everyone from the same rules. Click any row to see how its score was worked out.</p>
+  <div class="mine" id="mine" hidden></div>
+  <div class="grid" id="standings" aria-live="polite"></div>
+  <p class="note" id="status">Connecting to the shared results…</p>
+</div></header>
+
+<section class="band" id="submit" style="padding-top:0"><div class="wrap">
+  <h2>Submit your results</h2>
+  <div class="panel">
+    <div id="noWrite" class="msg" hidden></div>
+    <div class="you">
+      <label>Your name on the leaderboard <small>shown under your program’s name</small><input id="uname" maxlength="30" placeholder="e.g. Wilbert" autocomplete="nickname"></label>
+      <button type="button" class="ghost" id="saveName">Save name</button><span class="msg" id="nmsg" role="status"></span>
+    </div>
+    <ol class="steps">
+      <li><h3>Run your program through <code>submit.py</code></h3>
+        <label style="max-width:220px">Circuit<select id="circuit"><option>b17</option><option>b18</option><option>b19</option></select></label>
+        <p class="note" style="margin:8px 0 0">From the project folder. It times your program, checks 1,000 of its claims with ABC and writes one file. Replace everything after <code>--</code> with how you run your program; it must write the claims file.</p>
+        <div class="cmd"><pre id="cmdTeam"></pre><button type="button" class="ghost" data-copy="cmdTeam">Copy</button></div>
+        <details><summary>Using satrar? Copy this instead</summary><div class="cmd"><pre id="cmdSat"></pre><button type="button" class="ghost" data-copy="cmdSat">Copy</button></div></details>
+      </li>
+      <li><h3>Drop the result file here</h3>
+        <div class="drop" id="drop" tabindex="0" role="button"><b id="dropName">Drop b17_result.json here</b>, or click to choose it<input type="file" id="file" accept=".json,.csv,application/json,text/csv" hidden></div>
+      </li>
+      <li><h3>Check the numbers and save</h3>
+        <form id="f">
+          <label>Program name <small>shown on the leaderboard</small><input id="label" maxlength="40" placeholder="e.g. SatRAR" required></label>
+          <label>Run time (s)<input id="time" type="number" min="0" step="any" inputmode="decimal" required></label>
+          <label>Peak memory (MB)<input id="mem" type="number" min="0" step="any" inputmode="decimal"></label>
+          <label>Wires with an alternative<input id="tar" type="number" min="0" step="1"></label>
+          <label>Alternatives found<input id="alt" type="number" min="0" step="1"></label>
+          <label>Redundant wires<input id="redW" type="number" min="0" step="1"></label>
+          <label>Redundant gates<input id="redG" type="number" min="0" step="1"></label>
+          <div class="full preview" id="preview" role="status"></div>
+          <div class="full actions"><button type="submit" id="save">Save result</button><button type="button" class="danger" id="del">Remove my entry for this circuit</button><span class="msg" id="fmsg" role="status"></span></div>
+        </form>
+        <details><summary>Other ways to fill this in</summary>
+          <p class="note">The drop zone above also takes the CSV from <code>tools/abc_check.py --csv</code> for the ABC numbers only. Or paste satrar’s printed summary:</p>
+          <textarea id="paste" aria-label="satrar summary" placeholder="redundant : 631 wires, 170 gates&#10;#tar      : 38945 ...&#10;#alt      : 2780976 ...&#10;#T        : 19.95 s ..."></textarea>
+        </details>
+      </li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>All numbers</h2>
+  <p class="sub">The best correct value in each column is highlighted. Times measured by <code>submit.py</code> are marked “measured”; typed-in times are “self-reported”.</p>
+  <div class="tabs" role="tablist" id="ctabs"></div>
+  <div class="scroll"><table id="tbl"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>How the score works</h2>
+  <ol class="rules">
+    <li><b>Correctness first.</b> If ABC finds even one wrong or invalid claim on a circuit, that circuit scores 0 and is marked in red.</li>
+    <li><b>Checked enough?</b> An entry needs at least <b id="minShow">1,000</b> claims checked by ABC, with no more than 1% of them undecided (timed out), to be ranked. Until then it is shown but marked “needs ABC check” and placed below ranked entries.</li>
+    <li><b>Each measure is compared with the best correct entry.</b> For “more is better” measures your share is your value ÷ the best value; for time and memory it is the best value ÷ yours, capped at 100%. Only verified entries count as the best (until someone is verified, any entry without wrong claims). A measure nobody reported is left out; one that others reported and you didn’t scores 0 for you (<code>submit.py</code> measures time and memory for you).</li>
+    <li><b>Weighted sum out of 100</b> per circuit, using the weights below. The overall score is the average of b17, b18 and b19; a missing circuit counts as 0.</li>
+  </ol>
+  <p class="note">Agree on the counting rules (duplicates once, trivial alternatives excluded) before comparing alternatives. Only the page owner can change the weights; everyone sees them.</p>
+  <div class="weights" id="weights"></div>
+  <div class="actions" style="margin-top:14px"><button type="button" id="saveW" hidden>Save scoring rules</button><span class="msg" id="wmsg"></span></div>
+</div></section>
+
+<script>
+{
+const C=['b17','b18','b19'];
+const M=[{k:'tar',l:'Wires with an alternative',hi:1,w:30},{k:'alt',l:'Alternatives found',hi:1,w:15},{k:'redW',l:'Redundant wires',hi:1,w:15},
+{k:'redG',l:'Redundant gates',hi:1,w:10},{k:'time',l:'Run time',u:' s',hi:0,w:20},{k:'mem',l:'Peak memory',u:' MB',hi:0,w:10}];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const n0=v=>num(v)||0;
+const fmt=v=>num(v)==null?'–':Number(v).toLocaleString(undefined,{maximumFractionDigits:2});
+let db=null,user=null,me=null,myName='',isOwner=false,entries={},names={};
+let cfg={weights:Object.fromEntries(M.map(m=>[m.k,m.w])),minChecked:1000};
+let abc=null,fileVals=null,view='b17';const open=new Set();
+
+function bestOf(list,ms){const best={};
+  for(const m of ms){const vs=list.map(x=>num(x.r[m.k])).filter(v=>v!=null&&(m.hi||v>0));best[m.k]=vs.length?(m.hi?Math.max(...vs):Math.min(...vs)):null}
+  return best}
+function score(c){
+  const list=Object.entries(entries).filter(([,e])=>e.circuits&&e.circuits[c]).map(([id,e])=>({id,e,r:e.circuits[c]}));
+  const used=M.filter(m=>list.some(x=>num(x.r[m.k])!=null)&&+cfg.weights[m.k]>0);
+  const tw=used.reduce((s,m)=>s+ +cfg.weights[m.k],0)||1;
+  // ABC counts come from other people's data: always numbers, never strings.
+  for(const x of list){const a=x.r.abc||{};x.wrong=n0(a.neq)+n0(a.invalid);x.checked=n0(a.checked);x.undecided=n0(a.undecided);
+    // Verified = enough claims checked AND (almost) all of them decided: timeouts prove nothing.
+    x.verified=x.checked>=cfg.minChecked&&x.undecided<=x.checked*0.01}
+  // Only entries without wrong claims set the bar, verified ones first.
+  const clean=list.filter(x=>x.wrong===0);
+  const verified=clean.filter(x=>x.verified);
+  const best=bestOf(verified.length?verified:clean,used);
+  for(const x of list){
+    x.parts=used.map(m=>{const v=num(x.r[m.k]),b=best[m.k],max=100*(+cfg.weights[m.k])/tw;
+      const f=v==null||b==null?0:Math.min(1,m.hi?(b>0?v/b:1):(v>0?b/v:1));return{m,v,b,max,got:max*f}});
+    x.raw=x.parts.reduce((s,p)=>s+p.got,0);
+    x.status=x.wrong>0?'out':x.verified?'ok':'wait';x.pts=x.status==='out'?0:x.raw}
+  const ord={ok:0,wait:1,out:2};
+  return list.sort((p,q)=>ord[p.status]-ord[q.status]||q.pts-p.pts);
+}
+function overall(){
+  const per=Object.fromEntries(C.map(c=>[c,Object.fromEntries(score(c).map(x=>[x.id,x]))]));
+  const ord={ok:0,wait:1,out:2};
+  return Object.keys(entries).filter(id=>C.some(c=>per[c][id])).map(id=>{const xs=C.map(c=>per[c][id]||null);
+    const out=xs.some(x=>x&&x.status==='out'),wait=xs.some(x=>x&&x.status==='wait');
+    return{id,per:xs,pts:xs.reduce((s,x)=>s+(x?x.pts:0),0)/3,status:out?'out':wait?'wait':'ok',
+      wrong:xs.reduce((s,x)=>s+(x?x.wrong:0),0),checked:Math.min(...xs.map(x=>x?x.checked:0))}})
+   .sort((p,q)=>ord[p.status]-ord[q.status]||q.pts-p.pts);
+}
+// The name a person typed wins; otherwise their claude.ai name; otherwise "Someone".
+const who=id=>{const e=entries[id]||{};return{prog:e.label||'Untitled program',person:e.name||names[id]||'Someone'}};
+
+const waitWhy=x=>x.checked<cfg.minChecked?`${fmt(x.checked)} of ${fmt(cfg.minChecked)} claims checked by ABC`
+  :`${fmt(x.undecided)} of ${fmt(x.checked)} ABC checks undecided (timed out); at most 1% may be`;
+function why(x,c){
+  if(c==='all'){
+    return C.map((cc,i)=>{const y=x.per[i];return`<div class="pt"><span>${cc}${y&&y.status==='out'?' <span class="bad">(wrong claims)</span>':''}</span><b>${y?Math.round(y.pts):'not submitted · 0'}</b></div>`}).join('')+
+      `<div class="pt"><span>Average of the three</span><b>${x.pts.toFixed(1)}</b></div>`}
+  let h='';
+  if(x.status==='out')h+=`<p class="bad">Scored 0: ABC found ${fmt(x.wrong)} wrong or invalid claim${x.wrong===1?'':'s'}. Without that it would score ${x.raw.toFixed(1)}.</p>`;
+  if(x.status==='wait')h+=`<p>Not ranked yet: ${waitWhy(x)}.</p>`;
+  h+=x.parts.map(p=>`<div class="pt"><span>${esc(p.m.l)}</span><b>${p.got.toFixed(1)} / ${+p.max.toFixed(1)}</b>
+    <span class="note">${p.v==null?'not reported':`yours ${fmt(p.v)}${p.m.u||''} · best ${fmt(p.b)}${p.m.u||''}`}</span></div>`).join('');
+  return h+`<div class="pt"><span>Total</span><b>${x.raw.toFixed(1)}</b></div>`;
+}
+function rows(list,c){
+  if(!list.length)return'<p class="empty">No results yet.</p>';
+  return list.map((x,i)=>{const w=who(x.id),key=c+':'+x.id,o=open.has(key);
+    const flag=x.status==='out'?`<div class="flag bad">✗ ${fmt(x.wrong)} wrong or invalid claim${x.wrong===1?'':'s'}</div>`:
+      x.status==='wait'?`<div class="flag wait">${x.per?'Some circuits need an ABC check':'Needs ABC check: '+waitWhy(x)}</div>`:'';
+    return`<div class="row ${i===0&&x.status==='ok'?'first':''} ${x.status==='out'?'out':''}" role="button" tabindex="0" aria-expanded="${o}" data-key="${esc(key)}">
+    <span class="rk">${x.status==='ok'?i+1:'–'}</span><span class="who">${esc(w.prog)}<small>${esc(w.person)}</small></span>
+    <span class="pts">${fmt(Math.round(x.pts))}</span><span class="meter"><i style="width:${Math.max(0,Math.min(100,x.pts)).toFixed(1)}%"></i></span>${flag}
+    ${o?`<div class="why">${why(x,c)}</div>`:''}</div>`}).join('');
+}
+async function render(){
+  if(user){try{names=Object.fromEntries(Object.entries(await user.profiles(Object.keys(entries))).map(([k,p])=>[k,p.name]))}catch{}}
+  const ov=overall(),lead=ov.find(x=>x.status==='ok');
+  $('#headline').textContent=lead?`${who(lead.id).prog} leads overall`:'Who wins b17, b18 and b19?';
+  $('#standings').innerHTML=`<div class="col"><h3>Overall <span>avg of 3</span></h3>${rows(ov,'all')}</div>`+
+    C.map(c=>{const L=score(c);return`<div class="col"><h3>${c} <span>${fmt(L.length)} entr${L.length===1?'y':'ies'}</span></h3>${rows(L,c)}</div>`}).join('');
+  const mine=me&&entries[me];
+  const mn=$('#mine');mn.hidden=!me;
+  if(me)mn.innerHTML='<span>Your entries:</span>'+C.map(c=>mine&&mine.circuits&&mine.circuits[c]?`<span class="chip done">✓ ${c}</span>`:`<span class="chip todo">${c} not yet</span>`).join('')+
+    (C.every(c=>mine&&mine.circuits&&mine.circuits[c])?'':' <a href="#submit">Submit the rest</a>');
+  $('#ctabs').innerHTML=C.map(c=>`<button role="tab" aria-selected="${c===view}" data-c="${c}">${c}</button>`).join('');
+  const L=score(view);
+  const best=bestOf(L.some(x=>x.status==='ok')?L.filter(x=>x.status==='ok'):L.filter(x=>x.status!=='out'),M);
+  $('#tbl').innerHTML=`<tr><th>Program</th>${M.map(m=>`<th>${esc(m.l)}${m.u?` (${m.u.trim()})`:''}</th>`).join('')}<th>ABC proven / checked</th><th>Score</th></tr>`+
+    (L.length?L.map(x=>`<tr><td>${esc(who(x.id).prog)}<span class="tag">${esc(who(x.id).person)}${x.r.measured&&x.r.machine?' · '+esc(x.r.machine):''}</span></td>${M.map(m=>{const v=num(x.r[m.k]);
+      const t=(m.k==='time'||m.k==='mem')&&v!=null?(x.r.measured?'<span class="tag m">measured</span>':'<span class="tag">self-reported</span>'):'';
+      return`<td class="${v!=null&&v===best[m.k]&&L.length>1&&x.status!=='out'?'best':''}">${fmt(v)}${t}</td>`}).join('')}
+      <td>${x.r.abc?`${fmt(x.r.abc.eq)} / ${fmt(x.r.abc.checked)}${x.wrong?` <b class="bad">✗${fmt(x.wrong)}</b>`:''}`:'–'}</td><td><b>${x.status==='out'?'0':fmt(Math.round(x.pts))}</b></td></tr>`).join('')
+     :`<tr><td colspan="${M.length+3}" class="empty">No results for ${view} yet.</td></tr>`);
+  $('#minShow').textContent=fmt(cfg.minChecked);
+  $('#weights').innerHTML=M.map(m=>`<label class="w">${esc(m.l)}<input type="number" min="0" max="100" step="1" data-w="${m.k}" value="${esc(cfg.weights[m.k])}" ${isOwner?'':'disabled'}></label>`).join('')+
+    `<label class="w">Claims ABC must check<input type="number" min="0" step="1" id="minC" value="${esc(cfg.minChecked)}" ${isOwner?'':'disabled'}></label>`;
+  $('#saveW').hidden=!isOwner;
+}
+function toggle(el){const k=el.dataset.key;if(open.has(k))open.delete(k);else open.add(k);render().then(()=>{const n=[...document.querySelectorAll('#standings .row')].find(r=>r.dataset.key===k);if(n)n.focus()})}
+$('#standings').addEventListener('click',e=>{if(e.target.closest('.why'))return;const r=e.target.closest('.row');if(r)toggle(r)});
+$('#standings').addEventListener('keydown',e=>{const r=e.target.closest('.row');if(r&&e.target===r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(r)}});
+$('#ctabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){view=b.dataset.c;render()}});
+
+/* ---------- step 1: commands ---------- */
+function guide(){
+  const c=$('#circuit').value,n=($('#label').value.trim()||'My program').replace(/"/g,"'");
+  $('#cmdTeam').textContent=`python tools/submit.py --circuit benchmarks/${c}.bench --claims ${c}.claims --name "${n}" -- your_program benchmarks/${c}.bench ${c}.claims`;
+  $('#cmdSat').textContent=`python tools/submit.py --circuit benchmarks/${c}.bench --claims ${c}.claims --name "${n==='My program'?'SatRAR':n}" -- build/satrar.exe benchmarks/${c}.bench --claims ${c}.claims --claims-sample 1000`;
+  $('#dropName').textContent=`Drop ${c}_result.json here`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;const pre=document.getElementById(b.dataset.copy);
+  navigator.clipboard.writeText(pre.textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1600)},
+   ()=>{const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Press Ctrl+C'})});
+
+/* ---------- step 2: the result file ---------- */
+function measuredNow(){const f=fileVals;return!!(f&&f.measured&&f.circuit===$('#circuit').value&&num($('#time').value)===f.time&&num($('#mem').value)===f.mem)}
+function preview(){
+  const c=$('#circuit').value,t=num($('#time').value),m=measuredNow();
+  const parts=[`Saving for ${c}`,t==null?'no run time yet':`${fmt(t)} s${num($('#mem').value)!=null?', '+fmt($('#mem').value)+' MB':''} (${m?'measured on '+fileVals.machine:'self-reported'})`,
+    abc?`ABC: ${fmt(abc.eq)} of ${fmt(abc.checked)} proven${abc.neq||abc.invalid?`, ${fmt(abc.neq+abc.invalid)} wrong or invalid`:''}${abc.undecided?`, ${fmt(abc.undecided)} undecided`:''}`:'no ABC check yet: drop the result file above'];
+  $('#preview').textContent=parts.join(' · ');
+}
+function fillFromMine(){
+  const mine=me&&entries[me],c=$('#circuit').value,r=mine&&mine.circuits&&mine.circuits[c];
+  if(mine&&mine.label&&!$('#label').value)$('#label').value=mine.label;
+  if(!$('#uname').value)$('#uname').value=(mine&&mine.name)||myName||'';
+  for(const m of M)$('#'+m.k).value=r&&r[m.k]!=null?r[m.k]:'';
+  abc=r&&r.abc?{...r.abc}:null;
+  fileVals=r&&r.measured?{circuit:c,time:num(r.time),mem:num(r.mem),measured:true,machine:r.machine||''}:null;
+  guide();preview();
+}
+function loadResult(d){
+  if(!d||d.format!=='rar-result-1')throw new Error('this is not a result file from tools/submit.py');
+  if(!C.includes(d.circuit))throw new Error(`this file is for “${d.circuit}”, but the leaderboard ranks b17, b18 and b19`);
+  $('#circuit').value=d.circuit;
+  const set=(id,v)=>{$('#'+id).value=num(v)==null?'':num(v)};
+  set('time',d.time_s);set('mem',d.peak_mem_mb);set('tar',d.tar);set('alt',d.alt);set('redW',d.redundant_wires);set('redG',d.redundant_gates);
+  if(d.program&&!$('#label').value)$('#label').value=String(d.program).slice(0,40);
+  const a=d.abc||{};abc={checked:num(a.checked)||0,eq:num(a.eq)||0,neq:num(a.neq)||0,invalid:num(a.invalid)||0,undecided:num(a.undecided)||0};
+  fileVals={circuit:d.circuit,time:num(d.time_s),mem:num(d.peak_mem_mb),measured:!!d.measured,machine:String(d.machine||'').slice(0,90)};
+  guide();preview();
+  msg('#fmsg',`Loaded ${d.circuit} from the result file. Check the numbers, then save.`);
+}
+function parseCSV(t){const out=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=ch}
+  if(f||row.length){row.push(f);out.push(row)}return out.filter(r=>r.some(x=>x!==''))}
+function loadCsv(text,name){
+  const rs=parseCSV(text);const k=(rs[0]||[]).map(s=>s.trim().toLowerCase()).indexOf('result');
+  if(k<0)throw new Error('no “result” column: is this the CSV from abc_check.py --csv?');
+  const a={checked:0,eq:0,neq:0,invalid:0,undecided:0};
+  for(const r of rs.slice(1)){const v=(r[k]||'').trim();a.checked++;
+    if(v==='equivalent')a.eq++;else if(v==='NOT equivalent')a.neq++;else if(v==='invalid claim')a.invalid++;else a.undecided++}
+  abc=a;preview();msg('#fmsg',`Read ${fmt(a.checked)} ABC checks from ${name}.`);
+}
+async function readFile(f){
+  try{const t=await f.text();
+    if(/\.json$/i.test(f.name)||t.trimStart().startsWith('{'))loadResult(JSON.parse(t));else loadCsv(t,f.name)}
+  catch(e){msg('#fmsg','Could not read that file: '+(e.message||e),1)}
+}
+const drop=$('#drop'),fi=$('#file');
+drop.addEventListener('click',()=>fi.click());drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}});
+fi.addEventListener('change',()=>{if(fi.files[0])readFile(fi.files[0]);fi.value=''});
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)});
+$('#paste').addEventListener('input',e=>{const t=e.target.value;const g=re=>{const m=t.match(re);return m?m[1]:null};
+  const set=(id,v)=>{if(v!=null)$('#'+id).value=v};
+  set('redW',g(/redundant\s*:\s*(\d+)\s*wires/i));set('redG',g(/redundant\s*:.*?(\d+)\s*gates/i));
+  set('tar',g(/#tar\s*:\s*(\d+)/));set('alt',g(/#alt\s*:\s*(\d+)/));set('time',g(/#T\s*:\s*([\d.]+)/));preview()});
+$('#circuit').addEventListener('change',fillFromMine);
+$('#label').addEventListener('input',guide);
+['time','mem'].forEach(id=>$('#'+id).addEventListener('input',preview));
+function msg(sel,t,err){const m=$(sel);m.textContent=t;m.classList.toggle('err',!!err)}
+
+/* ---------- step 3: save ---------- */
+$('#f').addEventListener('submit',async e=>{e.preventDefault();
+  if(!db||!me){msg('#fmsg','Saving needs the shared database: open the page on claude.ai while signed in.',1);return}
+  const c=$('#circuit').value,old=entries[me]||{};
+  const r={};for(const m of M){const v=num($('#'+m.k).value);if(v!=null)r[m.k]=v}
+  if(abc)r.abc=abc;r.measured=measuredNow();if(r.measured)r.machine=fileVals.machine;r.at=Date.now();
+  const body={label:$('#label').value.trim().slice(0,40),name:$('#uname').value.trim().slice(0,30),circuits:{...(old.circuits||{}),[c]:r},updated:Date.now()};
+  $('#save').disabled=true;
+  try{await db.doc('results/'+me).set(body);msg('#fmsg',`Saved your ${c} result.`)}
+  catch(err){msg('#fmsg',err&&err.code==='invalid_argument'?'You can only view this page. Ask the owner to invite you again with edit access: as an Editor (or a Contributor, if you are in the same claude.ai organization).':'Could not save: '+(err&&err.message||err),1)}
+  $('#save').disabled=false});
+$('#del').addEventListener('click',async()=>{
+  if(!db||!me)return;const c=$('#circuit').value,old=entries[me];
+  if(!old||!old.circuits||!old.circuits[c]){msg('#fmsg',`You have no ${c} entry.`);return}
+  const cs={...old.circuits};delete cs[c];
+  try{await db.doc('results/'+me).set({...old,circuits:cs,updated:Date.now()});fillFromMine();msg('#fmsg',`Removed your ${c} entry.`)}
+  catch(err){msg('#fmsg','Could not remove: '+(err&&err.message||err),1)}});
+async function saveName(){
+  if(!db||!me){msg('#nmsg','Sign in on claude.ai to save your name.',1);return}
+  const n=$('#uname').value.trim().slice(0,30),old=entries[me]||{label:'',circuits:{}};
+  $('#saveName').disabled=true;
+  try{await db.doc('results/'+me).set({...old,name:n,updated:Date.now()});
+    msg('#nmsg',n?`Saved. You appear as “${n}”.`:'Cleared. Your claude.ai name is shown instead.')}
+  catch(err){msg('#nmsg',err&&err.code==='invalid_argument'?'You can only view this page. Ask the owner to invite you again with edit access: as an Editor (or a Contributor, if you are in the same claude.ai organization).':'Could not save: '+(err&&err.message||err),1)}
+  $('#saveName').disabled=false}
+$('#saveName').addEventListener('click',saveName);
+$('#uname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveName()}});
+$('#saveW').addEventListener('click',async()=>{
+  const w={};document.querySelectorAll('[data-w]').forEach(i=>w[i.dataset.w]=Math.max(0,+i.value||0));
+  try{await db.doc('config/scoring').set({weights:w,minChecked:Math.max(0,Math.round(+$('#minC').value||0))});msg('#wmsg','Scoring rules saved for everyone.')}
+  catch(err){msg('#wmsg','Could not save: '+(err&&err.message||err),1)}});
+
+/* ---------- connect ---------- */
+render();guide();preview();
+(async()=>{
+  const st=$('#status');
+  const timer=setTimeout(()=>{st.textContent='The shared results can’t be reached yet. Open this page on claude.ai while signed in.'},10000);
+  const cl=typeof window.claude==='object'&&window.claude?window.claude:null;
+  [db,user]=cl?await Promise.all([cl.use('db'),cl.use('user')]).catch(()=>[null,null]):[null,null];
+  const lock=t=>{const n=$('#noWrite');n.hidden=false;n.textContent=t;document.querySelectorAll('#f input,#f button,#uname,#saveName').forEach(x=>x.disabled=true)};
+  if(!db){clearTimeout(timer);st.textContent='Shared results are unavailable in this view. Sign in on claude.ai to see and submit results.';lock('Sign in on claude.ai to submit results.');return}
+  if(user){me=await user.id();isOwner=await user.isOwner();try{myName=(await user.me()).name||''}catch{}}
+  if(!me)lock('You can see the results, but this page can’t save for your account. Make sure you’re signed in to claude.ai, and ask the owner to invite you as an Editor.');
+  let first=true;
+  db.collection('results').onSnapshot(s=>{clearTimeout(timer);
+    entries=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
+    const n=Object.values(entries).filter(e=>e.circuits&&Object.keys(e.circuits).length).length;st.textContent=`${n} team member${n===1?'':'s'} submitted · updates live`;
+    if(first){first=false;fillFromMine()}render()},
+    e=>{clearTimeout(timer);st.textContent='Lost the connection to the shared results ('+(e&&e.code||'error')+'). Reload the page to try again.'});
+  db.doc('config/scoring').onSnapshot(s=>{if(s.exists){const d=s.data();cfg={weights:{...cfg.weights,...(d.weights||{})},minChecked:num(d.minChecked)??cfg.minChecked}}render()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
