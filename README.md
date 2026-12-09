@@ -28,5 +28,15 @@ Live page: https://claude.ai/artifact/6YtaEghADGP1rhjuPEUPrq
 ## Working together
 
 1. Make a branch, edit `index.html`, and open a pull request.
-2. After it is merged, the repository owner republishes the artifact from `index.html`
-   so the live page updates. Only the owner can publish to it.
+2. After it is merged, **any teammate with edit access to the artifact** can publish it.
+   In Claude (Claude Code or claude.ai), ask: *"Publish index.html from rar-leaderboard to the
+   artifact https://claude.ai/artifact/6YtaEghADGP1rhjuPEUPrq"*. The live page updates for everyone.
+3. Always publish from an up-to-date `main` (`git pull` first). Otherwise you can overwrite
+   someone else's change on the live page.
+
+Edit access is given from the artifact's **Share** menu:
+- Choose **Editor** for teammates outside the organization.
+- Choose **Contributor** for teammates in the same organization.
+
+Note: in the page's data rules, the leaderboard settings (`config`) can still be changed only by
+the artifact owner. Editing and publishing the page code does not need that.
